@@ -4,13 +4,14 @@
  "layers": [
   {
    "name": "plate",
-   "file": "layers/plate.jpg",
+   "file": "layers/plate_ext.jpg",
    "x": 0,
    "y": 0,
    "w": 2400,
    "h": 1202,
    "z": -0.2,
-   "ground": true
+   "ground": true,
+   "pad": 0.25
   },
   {
    "name": "clouds_high",

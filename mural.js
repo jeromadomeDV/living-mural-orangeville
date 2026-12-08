@@ -33,11 +33,12 @@ const camChunk = `
 
 const groundShader = {
   vertex: camChunk + `
-    attribute float aDepth; varying vec2 vUv;
-    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(placeVertex(position, aDepth, 0.04), 1.0); }`,
+    attribute float aDepth; varying vec2 vUv; varying float vHaze;
+    void main(){ vUv = uv; vHaze = clamp(-aDepth / 0.34, 0.0, 1.0) * uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(placeVertex(position, aDepth, 0.04), 1.0); }`,
   fragment: `
-    uniform sampler2D map; uniform float opacity; varying vec2 vUv;
-    void main(){ vec4 c = texture2D(map, clamp(vUv, 0.001, 0.999)); c.a *= opacity; gl_FragColor = c;
+    uniform sampler2D map; uniform float opacity; varying vec2 vUv; varying float vHaze;
+    void main(){ vec4 c = texture2D(map, clamp(vUv, 0.001, 0.999), vHaze * 0.6);
+      c.rgb = mix(c.rgb, vec3(0.86, 0.9, 0.95), vHaze * 0.12); c.a *= opacity; gl_FragColor = c;
       #include <colorspace_fragment>
     }`
 };
@@ -61,12 +62,24 @@ const fallsFrag = `
     #include <colorspace_fragment>
   }`;
 
+const cardVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const cardFrag = `
+  uniform sampler2D map; uniform float opacity, haze, blur; varying vec2 vUv;
+  void main(){ vec4 c = texture2D(map, vUv); vec3 b = texture2D(map, vUv, blur).rgb;
+    c.rgb = mix(mix(c.rgb, b, min(1.0, blur)), vec3(0.86, 0.9, 0.95), haze); c.a *= opacity;
+    if (c.a < 0.003) discard; gl_FragColor = c;
+    #include <colorspace_fragment>
+  }`;
+const shadowFrag = `
+  uniform sampler2D map; uniform float opacity; varying vec2 vUv;
+  void main(){ float a = smoothstep(0.2, 0.95, texture2D(map, vUv, 3.0).a) * opacity; if (a < 0.003) discard; gl_FragColor = vec4(0.08, 0.04, 0.02, a); }`;
+
 // ground depth by image row (0 = top, 1 = bottom): sky far back, lake/shore ramping forward to the wall plane at the bottom
 function groundDepth(v) {
   const horizon = 0.55, skyTop = 0.47;
-  if (v < skyTop) return -0.2;
-  if (v < horizon) return -0.2 + (v - skyTop) / (horizon - skyTop) * 0.08;   // tree line -> far shore
-  return -0.12 + (v - horizon) / (1 - horizon) * 0.12;                         // shore -> foreground sand at z = 0
+  if (v < skyTop) return -0.34;
+  if (v < horizon) return -0.34 + (v - skyTop) / (horizon - skyTop) * 0.14;  // tree line -> far shore
+  return -0.2 + Math.pow((v - horizon) / (1 - horizon), 0.8) * 0.2;            // shore -> foreground sand at z = 0                         // shore -> foreground sand at z = 0
 }
 
 export async function createMural({ base = './', clipToFrame = true, onProgress } = {}) {
@@ -97,13 +110,14 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
     if (L.ground) {
       // plate: a subdivided sheet with per-vertex depth, extended past the edges (clamped UVs) so it never shows a gap
       map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
-      const ext = 0.12, gx = 96, gy = 64;
-      const geo = new THREE.PlaneGeometry(w * (1 + 2 * ext), h * (1 + 2 * ext), gx, gy);
+      const P = L.pad || 0, gx = 128, gy = 96;
+      const pw = 1 + 2 * P, ph = aspect + 2 * P;                 // padded plate size in mural widths
+      const geo = new THREE.PlaneGeometry(pw, ph, gx, gy);
       const uv = geo.attributes.uv, pos = geo.attributes.position, depth = new Float32Array(pos.count);
       for (let k = 0; k < pos.count; k++) {
-        const u = (uv.getX(k) - 0.5) * (1 + 2 * ext) + 0.5, v = (uv.getY(k) - 0.5) * (1 + 2 * ext) + 0.5;
-        uv.setXY(k, u, v);
-        depth[k] = groundDepth(1 - Math.min(1, Math.max(0, v)));
+        const yImg = (0.5 - uv.getY(k)) * ph;                     // 0 at centre, + downward, mural widths
+        const v = (yImg + aspect / 2) / aspect;                   // 0 top of painting .. 1 bottom
+        depth[k] = groundDepth(Math.min(1, Math.max(0, v)));
       }
       geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
       const mat = new THREE.ShaderMaterial({
@@ -126,12 +140,18 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
           fragmentShader: fallsFrag, transparent: true, depthWrite: false
         });
       } else {
-        mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+        mat = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, opacity: { value: 1 }, haze: { value: 0 }, blur: { value: 0 } },
+          vertexShader: cardVert, fragmentShader: cardFrag, transparent: true, depthWrite: false });
       }
       mesh = new THREE.Mesh(geo, mat);
+      if (['viking','girl_stick','girl_right','truck','rocks_front','flowers_bl','bush_left'].includes(L.name)) {   // soft contact shadow cast back onto the scene behind it
+        const sh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { map: { value: map }, opacity: { value: 0 } },
+          vertexShader: cardVert, fragmentShader: shadowFrag, transparent: true, depthWrite: false }));
+        sh.renderOrder = i - 0.5; group.add(sh); mesh.userData.shadow = sh;
+      }
       const cx = (L.x + L.w / 2) / W - 0.5;
       const cy = aspect / 2 - (L.y + (pb ? L.h : L.h / 2)) / W;
-      mesh.userData = { ...L, cx, cy, hw: h, phase: i * 1.7 };
+      mesh.userData = { ...L, cx, cy, hw: h, phase: i * 1.7, shadow: mesh.userData.shadow };
     }
     mesh.renderOrder = i;
     layers[i] = mesh;
@@ -147,7 +167,7 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
   drops.renderOrder = 200; drops.frustumCulled = false; group.add(drops);
   for (let i = 0; i < N; i++) { life[i] = -Math.random() * 3; pos[i * 3 + 1] = -99; }
 
-  const state = { t0: performance.now() / 1000, depth: 1, drift: true, D: 1.4, fade: 1, cam: { x: 0, y: 0, push: 0 } };
+  const state = { t0: performance.now() / 1000, depth: 1.8, drift: true, D: 1.4, fade: 1, cam: { x: 0, y: 0, push: 0 } };
   const replay = () => { state.t0 = performance.now() / 1000; };
 
   function update(now = performance.now() / 1000, dt = 1 / 60) {
@@ -156,9 +176,9 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
     const k = ease(clamp01((t - 1.0) / 2.4)) * state.depth;
     const intro = ease(clamp01((t - 1.0) / 3.8));
     const drift = state.drift ? clamp01((t - 4.8) / 2.0) : 0;
-    const vx = (1 - intro) * 0.07 + drift * Math.sin((t - 4.8) * 0.33) * 0.06 + state.cam.x;
-    const vy = drift * Math.sin((t - 4.8) * 0.21) * 0.025 + state.cam.y;
-    const push = intro * 0.05 + drift * Math.sin((t - 4.8) * 0.15) * 0.035 + state.cam.push;
+    const vx = (1 - intro) * 0.14 + drift * Math.sin((t - 4.8) * 0.33) * 0.11 + state.cam.x;
+    const vy = (1 - intro) * -0.03 + drift * Math.sin((t - 4.8) * 0.21) * 0.04 + state.cam.y;
+    const push = intro * 0.1 + drift * Math.sin((t - 4.8) * 0.15) * 0.06 + state.cam.push;
     uniforms.uK.value = k; uniforms.uD.value = state.D; uniforms.uVx.value = vx; uniforms.uVy.value = vy; uniforms.uPush.value = push;
     const life_ = clamp01((t - 3.4) / 1.5);
 
@@ -182,7 +202,7 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
           m.scale.set(sc * (2 - squash), sc * squash, 1);
           break;
         }
-        case 'bucket': m.rotation.z = Math.sin(t * 1.3) * 0.035 * life_; break;
+        case 'bucket': m.rotation.z = Math.sin(t * 1.3) * 0.015 * life_; break;
         case 'raptor': m.rotation.z = Math.sin(t * 2.2 + 0.4) * 0.012 * life_; m.scale.y = sc * (1 + Math.sin(t * 2.2) * 0.012 * life_); break;
         case 'viking': case 'girl_stick': case 'boy': case 'girl_right': case 'fireman':
           m.scale.y = sc * (1 + Math.sin(t * 1.6 + u.phase) * 0.007 * life_);
@@ -190,8 +210,14 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
         case 'tree_left': case 'pine_right': case 'trees_back': case 'bush_left': case 'shore_grass': case 'flowers_bl':
           m.rotation.z = Math.sin(t * 0.7 + u.phase) * 0.006 * life_; break;
       }
-      if (m.material.uniforms) { m.material.uniforms.time.value = t; m.material.uniforms.opacity.value = fadeIn; }
-      else m.material.opacity = fadeIn;
+      const U = m.material.uniforms;
+      U.opacity.value = fadeIn;
+      if (U.time) U.time.value = t;
+      if (U.haze) { const far = Math.max(0, -u.z) / 0.2 * Math.min(1, k); U.haze.value = Math.min(0.15, far * 0.1); U.blur.value = Math.min(1.0, far * 0.5); }
+      if (u.shadow) {
+        const sh = u.shadow; sh.position.copy(m.position); sh.position.x += 0.01 * z / 0.1; sh.position.y -= 0.012 * z / 0.1; sh.position.z = z - 0.015 * Math.min(1, k);
+        sh.rotation.z = m.rotation.z; sh.scale.copy(m.scale); sh.material.uniforms.opacity.value = 0.32 * Math.min(1, k) * fadeIn;
+      }
     }
 
     if (bucket) {

@@ -7,7 +7,7 @@ Files
 - `index.html` – landing + AR (MindAR image tracking + three.js), audio, pose stabiliser, rotate prompt.
 - `preview.html` – browser preview of the animation (no camera), with depth slider and sound.
 - `mural.js` – the scene: 25 depth layers + a sloped ground/sky plate, timeline, waterfall shader, droplets.
-- `layers/` – cut-out layers (WebP, each with the scenery behind it inpainted), `plate.jpg`, `layers.json` (positions, depths).
+- `layers/` – cut-out layers (WebP, each with the scenery behind it inpainted), `plate_ext.jpg` (background, outpainted past the frame), `layers.json` (positions, depths).
 - `targets.mind` – compiled tracking target for this mural.
 - `map.json` – simplified map data for the intro (Natural Earth, public domain).
 - `brand/` – Firehouse Subs wordmark, emblem and red grain from the 500° master kit.
