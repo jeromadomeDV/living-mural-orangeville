@@ -1,0 +1,243 @@
+{
+ "width": 2400,
+ "height": 1202,
+ "layers": [
+  {
+   "name": "plate",
+   "file": "layers/plate.jpg",
+   "x": 0,
+   "y": 0,
+   "w": 2400,
+   "h": 1202,
+   "z": -0.2,
+   "ground": true
+  },
+  {
+   "name": "clouds_high",
+   "file": "layers/clouds_high.webp",
+   "x": 191,
+   "y": 0,
+   "w": 2206,
+   "h": 388,
+   "z": -0.17
+  },
+  {
+   "name": "clouds_low",
+   "file": "layers/clouds_low.webp",
+   "x": 86,
+   "y": 160,
+   "w": 1551,
+   "h": 289,
+   "z": -0.14
+  },
+  {
+   "name": "trees_back",
+   "file": "layers/trees_back.webp",
+   "x": 1371,
+   "y": 201,
+   "w": 713,
+   "h": 266,
+   "z": -0.085
+  },
+  {
+   "name": "sign",
+   "file": "layers/sign.webp",
+   "x": 1578,
+   "y": 214,
+   "w": 318,
+   "h": 203,
+   "z": -0.08
+  },
+  {
+   "name": "flowerbed",
+   "file": "layers/flowerbed.webp",
+   "x": 1517,
+   "y": 363,
+   "w": 497,
+   "h": 182,
+   "z": -0.075
+  },
+  {
+   "name": "falls_upper",
+   "file": "layers/falls_upper.webp",
+   "x": 1653,
+   "y": 367,
+   "w": 421,
+   "h": 286,
+   "z": -0.07,
+   "flow": "layers/falls_upper_flow.webp"
+  },
+  {
+   "name": "pine_right",
+   "file": "layers/pine_right.webp",
+   "x": 2089,
+   "y": 93,
+   "w": 311,
+   "h": 427,
+   "z": -0.06
+  },
+  {
+   "name": "bridge",
+   "file": "layers/bridge.webp",
+   "x": 323,
+   "y": 656,
+   "w": 281,
+   "h": 304,
+   "z": -0.06
+  },
+  {
+   "name": "bushes_cliff",
+   "file": "layers/bushes_cliff.webp",
+   "x": 964,
+   "y": 393,
+   "w": 528,
+   "h": 467,
+   "z": -0.055
+  },
+  {
+   "name": "falls_left",
+   "file": "layers/falls_left.webp",
+   "x": 1185,
+   "y": 559,
+   "w": 439,
+   "h": 297,
+   "z": -0.05,
+   "flow": "layers/falls_left_flow.webp"
+  },
+  {
+   "name": "rocks_back",
+   "file": "layers/rocks_back.webp",
+   "x": 780,
+   "y": 735,
+   "w": 643,
+   "h": 156,
+   "z": -0.045
+  },
+  {
+   "name": "boy",
+   "file": "layers/boy.webp",
+   "x": 896,
+   "y": 485,
+   "w": 156,
+   "h": 379,
+   "z": -0.04
+  },
+  {
+   "name": "raptor",
+   "file": "layers/raptor.webp",
+   "x": 1173,
+   "y": 122,
+   "w": 758,
+   "h": 634,
+   "z": -0.02
+  },
+  {
+   "name": "shore_grass",
+   "file": "layers/shore_grass.webp",
+   "x": 519,
+   "y": 861,
+   "w": 168,
+   "h": 128,
+   "z": -0.01
+  },
+  {
+   "name": "tree_left",
+   "file": "layers/tree_left.webp",
+   "x": 0,
+   "y": 0,
+   "w": 244,
+   "h": 913,
+   "z": 0.0
+  },
+  {
+   "name": "rocks_front",
+   "file": "layers/rocks_front.webp",
+   "x": 580,
+   "y": 797,
+   "w": 862,
+   "h": 281,
+   "z": 0.015
+  },
+  {
+   "name": "bush_left",
+   "file": "layers/bush_left.webp",
+   "x": 0,
+   "y": 685,
+   "w": 284,
+   "h": 419,
+   "z": 0.02
+  },
+  {
+   "name": "ball",
+   "file": "layers/ball.webp",
+   "x": 1269,
+   "y": 62,
+   "w": 106,
+   "h": 106,
+   "z": 0.03
+  },
+  {
+   "name": "viking",
+   "file": "layers/viking.webp",
+   "x": 4,
+   "y": 581,
+   "w": 488,
+   "h": 504,
+   "z": 0.045
+  },
+  {
+   "name": "truck",
+   "file": "layers/truck.webp",
+   "x": 1336,
+   "y": 413,
+   "w": 1064,
+   "h": 757,
+   "z": 0.05
+  },
+  {
+   "name": "fireman",
+   "file": "layers/fireman.webp",
+   "x": 1993,
+   "y": 235,
+   "w": 150,
+   "h": 586,
+   "z": 0.06
+  },
+  {
+   "name": "bucket",
+   "file": "layers/bucket.webp",
+   "x": 1784,
+   "y": 69,
+   "w": 201,
+   "h": 218,
+   "z": 0.06
+  },
+  {
+   "name": "girl_right",
+   "file": "layers/girl_right.webp",
+   "x": 2241,
+   "y": 535,
+   "w": 159,
+   "h": 414,
+   "z": 0.065
+  },
+  {
+   "name": "girl_stick",
+   "file": "layers/girl_stick.webp",
+   "x": 515,
+   "y": 574,
+   "w": 414,
+   "h": 599,
+   "z": 0.07
+  },
+  {
+   "name": "flowers_bl",
+   "file": "layers/flowers_bl.webp",
+   "x": 0,
+   "y": 1014,
+   "w": 169,
+   "h": 188,
+   "z": 0.08
+  }
+ ]
+}

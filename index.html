@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a3141c">
+<title>Firehouse Subs Orangeville · Living Mural</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&family=Roboto+Slab:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c40000;--ox:#8a2432;--gold:#e0a52e;--gold-d:#a37400;--ink:#2d2a26;--cream:#fbf3e4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--cream);font:16px/1.45 Montserrat,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:800 16px Montserrat,system-ui,sans-serif;letter-spacing:.02em;border:0;cursor:pointer;min-height:48px;border-radius:999px;padding:14px 28px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn-gold{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 var(--gold-d)}
+.btn-gold:active{transform:translateY(2px);box-shadow:0 2px 0 var(--gold-d)}
+.btn-ghost{background:rgba(45,42,38,.72);color:var(--cream);font-weight:600;font-size:14px;min-height:44px;padding:10px 16px;backdrop-filter:blur(6px)}
+
+/* ---------- landing ---------- */
+#landing{position:fixed;inset:0;z-index:20;background:var(--ox) url(brand/grain-red.jpg) center/cover;display:grid;grid-template-rows:auto 1fr auto;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .6s}
+#landing.out{opacity:0;pointer-events:none}
+.top{display:flex;justify-content:center;align-items:center;gap:12px}
+.top img{height:clamp(34px,7vh,52px);width:auto}
+.stage{position:relative;display:grid;place-items:stretch;min-height:0}
+#map{width:100%;height:100%;max-height:62vh;display:block;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
+#map .lake{fill:#6e1620;stroke:rgba(251,243,228,.55);stroke-width:1.1;vector-effect:non-scaling-stroke}
+#map .prov{fill:none;stroke:rgba(251,243,228,.35);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+#map .major{fill:none;stroke:rgba(224,165,46,.55);stroke-width:1.2;vector-effect:non-scaling-stroke}
+#map .minor{fill:none;stroke:rgba(224,165,46,.3);stroke-width:.8;vector-effect:non-scaling-stroke}
+#map .river{fill:none;stroke:rgba(251,243,228,.25);stroke-width:.8;vector-effect:non-scaling-stroke}
+#map text{font:600 12px Montserrat,sans-serif;fill:rgba(251,243,228,.8);paint-order:stroke;stroke:rgba(110,22,32,.9);stroke-width:3px}
+#map .ring{fill:none;stroke:var(--gold);vector-effect:non-scaling-stroke}
+#map .beam{stroke:var(--gold);stroke-width:1.6;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;fill:none}
+#map .station{fill:var(--cream)}
+.readout{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
+.readout.on{opacity:1}
+.readout .place{white-space:nowrap;font:900 clamp(24px,4.6vw,40px)/1 "Roboto Slab",Georgia,serif;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.readout .coords{font:600 13px Montserrat;letter-spacing:.08em;color:var(--gold);margin-top:6px;font-variant-numeric:tabular-nums}
+.bottom{display:grid;justify-items:center;gap:10px;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+.bottom.on{opacity:1;transform:none}
+.bottom h1{font:900 clamp(24px,4.6vw,38px)/1.05 "Roboto Slab",Georgia,serif;margin:0;text-wrap:balance}
+.bottom p{margin:0;max-width:38ch;opacity:.92}
+.bottom small{opacity:.75;font-size:13px}
+#skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top))}
+@media (orientation:landscape) and (max-height:520px){
+  #landing{grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr;column-gap:20px}
+  .top{grid-column:1/-1}
+  .stage{grid-row:2}#map{max-height:74vh}
+  .bottom{grid-row:2;align-content:center}
+}
+
+/* ---------- AR ---------- */
+#ar{position:fixed;inset:0}
+#scan{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
+#scan.on{display:block}
+#scan .frame{position:absolute;left:50%;top:50%;width:min(86vw,150vh);aspect-ratio:2/1;transform:translate(-50%,-50%);max-height:70vh}
+#scan .c{position:absolute;width:34px;height:34px;border:4px solid var(--gold)}
+#scan .tl{left:0;top:0;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+#scan .tr{right:0;top:0;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+#scan .bl{left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 8px}
+#scan .br{right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 8px 0}
+#scan .line{position:absolute;left:4%;right:4%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:sweep 2.2s ease-in-out infinite alternate}
+@keyframes sweep{from{top:6%}to{top:94%}}
+#scan .msg{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(45,42,38,.78);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
+#hud{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:none;justify-content:space-between;gap:8px}
+#hud.on{display:flex}
+#hud img{height:30px;align-self:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#hud .r{display:flex;gap:8px}
+#rotate{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:rgba(20,8,8,.55);padding:24px}
+#rotate.on{display:grid}
+#rotate .card{background:var(--ox) url(brand/grain-red.jpg) center/cover;border:2px solid var(--gold);border-radius:18px;padding:22px 22px 18px;max-width:320px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#rotate h2{font:900 24px/1.1 "Roboto Slab",serif;margin:10px 0 6px}
+#rotate p{margin:0 0 14px;font-size:15px;opacity:.92}
+#rotate svg{width:84px;height:84px}
+#rotate .phone{transform-origin:42px 42px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#err{position:fixed;left:16px;right:16px;bottom:24px;z-index:30;background:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:14px;display:none}
+@media (prefers-reduced-motion:reduce){#scan .line,#rotate .phone{animation:none}}
+</style>
+</head>
+<body>
+<div id="ar"></div>
+
+<section id="landing" aria-label="Welcome">
+  <div class="top"><img src="brand/wordmark-cream.png" alt="Firehouse Subs"></div>
+  <div class="stage">
+    <svg id="map" aria-hidden="true"></svg>
+    <div class="readout" id="readout"><div class="place">Orangeville, ON</div><div class="coords" id="coords">43.9200° N · 80.0943° W</div></div>
+  </div>
+  <div class="bottom" id="cta">
+    <h1>This wall has a story.</h1>
+    <p>A one-of-a-kind mural, hand-painted for Firehouse Subs Orangeville. Point your camera at it and watch it come to life.</p>
+    <button class="btn-gold" id="go">Start the experience</button>
+    <small>Sound on · Turn your phone sideways for the best view</small>
+  </div>
+  <button class="btn-ghost" id="skip">Skip</button>
+</section>
+
+<div id="scan"><div class="frame"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="line"></div></div><div class="msg" id="scanMsg">Fit the whole mural inside the frame</div></div>
+<div id="hud"><img src="brand/emblem-cream.png" alt=""><div class="r"><button class="btn-ghost" id="mute" aria-pressed="false">Sound on</button><button class="btn-ghost" id="replay">Replay</button></div></div>
+<div id="rotate" role="dialog" aria-labelledby="rotH">
+  <div class="card">
+    <svg viewBox="0 0 84 84" aria-hidden="true"><g class="phone"><rect x="28" y="12" width="28" height="60" rx="5" fill="none" stroke="#fbf3e4" stroke-width="4"/><circle cx="42" cy="64" r="2.5" fill="#e0a52e"/></g></svg>
+    <h2 id="rotH">Turn it sideways</h2>
+    <p>The mural is wide, so landscape fits the whole story on screen.</p>
+    <button class="btn-gold" id="rotOk">Got it</button>
+  </div>
+</div>
+<div id="err" role="alert"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+} }
+</script>
+
+<!-- Landing: map that "triangulates" onto Orangeville -->
+<script>
+{
+  const svg = document.getElementById('map'), NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (n, a, p = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  // stations the "signal" comes from (km offsets from Orangeville, computed from lat/lon)
+  const K = 111.32 * Math.cos(43.92 * Math.PI / 180);
+  const P = (lat, lon) => [(lon + 80.0943) * K, -(lat - 43.92) * 110.57];
+  const stations = [['Toronto', P(43.6532, -79.3832)], ['Barrie', P(44.3894, -79.6903)], ['Kitchener', P(43.4516, -80.4925)]];
+  window.__landing = { done: false };
+  fetch('map.json').then(r => r.json()).then(d => {
+    const g = el('g', {});
+    el('path', { d: d.lakes, class: 'lake' }, g);
+    el('path', { d: d.rivers, class: 'river' }, g);
+    el('path', { d: d.prov, class: 'prov' }, g);
+    el('path', { d: d.minor, class: 'minor' }, g);
+    el('path', { d: d.major, class: 'major' }, g);
+    const labels = el('g', {}, g);
+    const lab = [];
+    for (const [name, x, y] of d.places) if (!['Orangeville'].includes(name)) lab.push(el('text', { x: x + 6, y: y - 4 }, labels)), lab.at(-1).textContent = name, el('circle', { cx: x, cy: y, r: 2.2, fill: '#fbf3e4', opacity: .7 }, labels);
+    const fx = el('g', {}, g);
+    const beams = stations.map(([, [x, y]]) => el('line', { x1: x, y1: y, x2: x, y2: y, class: 'beam', opacity: 0 }, fx));
+    const rings = stations.map(([, [x, y]]) => [0, 1, 2].map(() => el('circle', { cx: x, cy: y, r: 0, class: 'ring', opacity: 0 }, fx)));
+    const dots = stations.map(([, [x, y]]) => el('circle', { cx: x, cy: y, r: 3, class: 'station', opacity: 0 }, fx));
+    const reticle = el('g', { opacity: 0 }, fx);
+    const rc = el('circle', { cx: 0, cy: 0, r: 30, fill: 'none', stroke: '#e0a52e', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }, reticle);
+    const cross = el('path', { d: '', stroke: '#fbf3e4', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke', fill: 'none' }, reticle);
+    const pin = el('image', { href: 'brand/emblem-red.png', width: 0, height: 0, x: 0, y: 0, opacity: 0 }, fx);
+    const pinBg = el('circle', { cx: 0, cy: 0, r: 0, fill: '#fbf3e4', opacity: 0 }, fx); fx.insertBefore(pinBg, pin);
+
+    // camera keyframes: [cx, cy, width km]
+    const view = (cx, cy, w) => { const r = svg.clientWidth / Math.max(1, svg.clientHeight) || 1.6; const h = w / r; svg.setAttribute('viewBox', `${cx - w / 2} ${cy - h / 2} ${w} ${h}`); return w; };
+    const coords = document.getElementById('coords'), readout = document.getElementById('readout'), cta = document.getElementById('cta');
+    const T = reduce ? 0.01 : 1, t0 = performance.now();
+    const finish = () => { window.__landing.done = true; readout.classList.add('on'); cta.classList.add('on'); document.getElementById('skip').style.display = 'none'; };
+    let skipped = false;
+    document.getElementById('skip').onclick = () => { skipped = true; };
+    function frame(now) {
+      let t = (now - t0) / 1000 / T; if (skipped) t = 99;
+      // 0-1.2 s wide view; 1.2-3.6 triangulate; 3.6-5.6 zoom in; 5.6 lock
+      const z = ease(Math.min(1, Math.max(0, (t - 0.6) / 5.0)));
+      const w = 1300 * Math.pow(200 / 1300, z);
+      const cx = (1 - z) * -40, cy = (1 - z) * 160;
+      const vw = view(cx, cy, w), u = vw / 800; // u = one "screen px" in km at an 800px-wide map
+      for (const t2 of labels.querySelectorAll('text')) { t2.setAttribute('font-size', 12 * u); t2.style.strokeWidth = 3 * u + 'px'; }
+      for (const c of labels.querySelectorAll('circle')) c.setAttribute('r', 2.2 * u);
+      stations.forEach(([, [x, y]], i) => {
+        const st = Math.min(1, Math.max(0, (t - 1.0 - i * 0.35) / 0.4));
+        dots[i].setAttribute('opacity', st); dots[i].setAttribute('r', 4 * u);
+        rings[i].forEach((r, j) => { const p = ((t - 1.0 - i * 0.35 + j * 0.45) % 1.4) / 1.4; const on = t > 1.0 + i * 0.35 && t < 6.2; r.setAttribute('r', Math.max(0, p) * 60 * u); r.setAttribute('opacity', on ? (1 - p) * 0.9 : 0); r.setAttribute('stroke-width', 2); });
+        const b = ease(Math.min(1, Math.max(0, (t - 1.6 - i * 0.3) / 1.3)));
+        beams[i].setAttribute('x2', x + (0 - x) * b); beams[i].setAttribute('y2', y + (0 - y) * b); beams[i].setAttribute('opacity', st * (t > 6.4 ? Math.max(0, 1 - (t - 6.4) * 2) : 1));
+        beams[i].style.strokeDashoffset = -now / 40;
+      });
+      const lock = Math.min(1, Math.max(0, (t - 3.2) / 2.4));
+      reticle.setAttribute('opacity', Math.min(1, lock * 3));
+      const R = (70 - 52 * ease(lock)) * u; rc.setAttribute('r', R);
+      cross.setAttribute('d', `M${-R * 1.6},0H${-R * .5}M${R * .5},0H${R * 1.6}M0,${-R * 1.6}V${-R * .5}M0,${R * .5}V${R * 1.6}`);
+      reticle.setAttribute('transform', `rotate(${(1 - ease(lock)) * 90})`);
+      if (lock < 1) coords.textContent = `${(43.92 + (1 - lock) * (Math.random() - .5) * 2).toFixed(4)}° N · ${(80.0943 + (1 - lock) * (Math.random() - .5) * 2).toFixed(4)}° W`;
+      else coords.textContent = '43.9200° N · 80.0943° W';
+      const pinT = ease(Math.min(1, Math.max(0, (t - 5.6) / 0.6)));
+      const ps = 34 * u * pinT;
+      pin.setAttribute('width', ps); pin.setAttribute('height', ps); pin.setAttribute('x', -ps / 2); pin.setAttribute('y', -ps / 2 - (1 - pinT) * 20 * u); pin.setAttribute('opacity', pinT);
+      pinBg.setAttribute('r', ps * 0.36); pinBg.setAttribute('opacity', pinT);
+      if (t >= 5.6 && !window.__landing.done) finish();
+      if (t < 8 || !window.__landing.done) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    addEventListener('resize', () => { if (window.__landing.done) view(0, 0, 200); });
+  }).catch(() => { document.getElementById('readout').classList.add('on'); document.getElementById('cta').classList.add('on'); });
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { MindARThree } from 'mindar-image-three';
+import { createMural } from './mural.js';
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DEBUG = params.has('debug');
+
+// ---------- audio: music from the Start tap, voice when the mural is found, music dips under the voice ----------
+const audio = {
+  ctx: null, master: null, music: null, voice: null, musicGain: null, voiceGain: null, voiceSrc: null,
+  voiceOffset: 0, voiceStartedAt: 0, voicePlaying: false, voiceDone: false, muted: false,
+  async load(url) { try { const r = await fetch(url); if (!r.ok) return null; return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { return null; } },
+  async init() {   // must run inside the Start tap
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC(); this.ctx.resume();
+    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0; this.musicGain.connect(this.master);
+    this.voiceGain = this.ctx.createGain(); this.voiceGain.connect(this.master);
+    const [music, voice] = await Promise.all([this.load('audio/music.mp3'), this.load('audio/voice.mp3')]);
+    this.music = music; this.voice = voice || (music ? null : await this.load('audio/mix.mp3'));     // a single pre-mixed track also works (plays on recognition)
+    if (this.music) {
+      const s = this.ctx.createBufferSource(); s.buffer = this.music; s.loop = true; s.connect(this.musicGain); s.start();
+      this.musicGain.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.6);
+    }
+    if (this.music || this.voice) $('mute').style.display = '';
+  },
+  duck(on) { if (this.musicGain) this.musicGain.gain.setTargetAtTime(on ? 0.28 : 0.85, this.ctx.currentTime, on ? 0.25 : 1.2); },
+  playVoice(fromStart, delay = 0) {
+    if (!this.voice || this.voicePlaying || (this.voiceDone && !fromStart)) return;
+    if (fromStart) { this.voiceOffset = 0; this.voiceDone = false; }
+    const s = this.ctx.createBufferSource(); s.buffer = this.voice; s.connect(this.voiceGain);
+    const when = this.ctx.currentTime + delay;
+    s.start(when, this.voiceOffset); this.voiceSrc = s; this.voiceStartedAt = when - this.voiceOffset; this.voicePlaying = true;
+    this.duck(true);
+    s.onended = () => { if (this.voiceSrc !== s) return; this.voicePlaying = false; this.voiceDone = true; this.duck(false); };
+  },
+  pauseVoice() {
+    if (!this.voicePlaying) return;
+    this.voiceOffset = Math.max(0, this.ctx.currentTime - this.voiceStartedAt);
+    const s = this.voiceSrc; this.voiceSrc = null; this.voicePlaying = false; try { s.stop(); } catch {}
+    this.duck(false);
+  },
+  restartVoice() { this.pauseVoice(); this.playVoice(true, 1.2); },
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.1); }
+};
+$('mute').style.display = 'none';
+$('mute').onclick = () => { audio.setMuted(!audio.muted); $('mute').textContent = audio.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', audio.muted); };
+
+// ---------- camera: ask for HD so the mural is detected from further back ----------
+const gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+if (gum) navigator.mediaDevices.getUserMedia = c => {
+  if (c && c.video && typeof c.video === 'object') c.video = { ...c.video, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  return gum(c);
+};
+
+// ---------- orientation prompt ----------
+let rotDismissed = false;
+const portrait = () => innerHeight > innerWidth;
+function updateRotate() { $('rotate').classList.toggle('on', started && portrait() && !rotDismissed); }
+$('rotOk').onclick = () => { rotDismissed = true; updateRotate(); };
+
+// ---------- pose stabiliser: adaptive smoothing + hold through short dropouts ----------
+const stab = {
+  has: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(),
+  tp: new THREE.Vector3(), tq: new THREE.Quaternion(), ts: new THREE.Vector3(),
+  lastSeen: -1e9,
+  step(m, dt) {
+    m.decompose(this.tp, this.tq, this.ts);
+    if (!this.has) { this.p.copy(this.tp); this.q.copy(this.tq); this.s.copy(this.ts); this.has = true; return; }
+    const size = Math.max(1e-6, this.s.x);                    // mural width in world units
+    const dPos = this.p.distanceTo(this.tp) / size;           // movement as a fraction of the mural width
+    const dAng = this.q.angleTo(this.tq);                     // radians
+    const motion = Math.max(dPos * 18, dAng * 6);             // 0 = still; ~1 = real movement
+    // still phone: heavy smoothing kills jitter; real movement: follow quickly so it doesn't lag
+    const rate = 4 + 40 * Math.min(1, motion * motion);       // per-second response
+    const a = 1 - Math.exp(-rate * dt);
+    this.p.lerp(this.tp, a); this.q.slerp(this.tq, a); this.s.lerp(this.ts, a);
+  }
+};
+
+let started = false;
+$('go').onclick = start;
+async function start() {
+  $('go').disabled = true; $('go').textContent = 'Starting…';
+  started = true;
+  const audioReady = audio.init();
+  try {
+    const mindar = new MindARThree({
+      container: $('ar'), imageTargetSrc: './targets.mind', uiScanning: 'no', uiLoading: 'no',
+      filterMinCF: 0.001, filterBeta: 10,        // light filtering inside MindAR; the stabiliser below does the rest
+      missTolerance: 10, warmupTolerance: 2
+    });
+    const { renderer, scene, camera } = mindar;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    const anchor = mindar.addAnchor(0);
+    const stable = new THREE.Group(); stable.matrixAutoUpdate = false; stable.visible = false; scene.add(stable);
+    const mural = await createMural({ base: './' });
+    mural.state.D = 1.6;
+    stable.add(mural.group);
+
+    let found = false, firstFind = true;
+    const onFound = () => {
+      found = true; $('scan').classList.remove('on'); $('hud').classList.add('on');
+      if (firstFind) { firstFind = false; mural.replay(); audio.playVoice(true, 1.2); }
+      else audio.playVoice(false);
+    };
+    const onLost = () => { found = false; };
+    $('replay').onclick = () => { mural.replay(); audio.restartVoice(); };
+
+    await audioReady;
+    await mindar.start();
+    $('landing').classList.add('out'); setTimeout(() => $('landing').remove(), 700);
+    $('scan').classList.add('on'); updateRotate();
+
+    // restart tracking if the camera's frame orientation flips (phone rotated)
+    let restarting = false;
+    async function checkRotation() {
+      const v = mindar.video, c = mindar.controller; if (!v || !c || restarting || !v.videoWidth) return;
+      if ((v.videoWidth > v.videoHeight) !== (c.inputWidth > c.inputHeight)) {
+        restarting = true; $('scanMsg').textContent = 'Adjusting to your screen…';
+        try { mindar.stop(); await mindar.start(); } catch (e) { console.error(e); }
+        stab.has = false; restarting = false; $('scanMsg').textContent = 'Fit the whole mural inside the frame';
+        mindar.video.addEventListener('resize', checkRotation);
+      }
+    }
+    mindar.video.addEventListener('resize', checkRotation);
+    addEventListener('resize', () => { updateRotate(); setTimeout(checkRotation, 400); setTimeout(checkRotation, 1200); });
+
+    const HOLD = 0.8, FADE = 0.5;
+    let last = performance.now() / 1000;
+    if (DEBUG) window.__dbg = { raw: [], smooth: [], found: () => found };
+    renderer.setAnimationLoop(() => {
+      const now = performance.now() / 1000, dt = Math.min(0.1, now - last); last = now;
+      const seen = anchor.group.visible && !restarting;
+      if (seen) {
+        if (!found) onFound();
+        stab.step(anchor.group.matrix, dt); stab.lastSeen = now;
+        if (DEBUG) { const e = anchor.group.matrix.elements, sc = stab.s.x; window.__dbg.raw.push([e[12] / sc, e[13] / sc, e[14] / sc]); window.__dbg.smooth.push([stab.p.x / sc, stab.p.y / sc, stab.p.z / sc]); }
+      } else if (found && now - stab.lastSeen > 0.25) onLost();
+      const since = now - stab.lastSeen;
+      const vis = stab.has ? (since < HOLD ? 1 : Math.max(0, 1 - (since - HOLD) / FADE)) : 0;
+      if (stab.has) { stable.matrix.compose(stab.p, stab.q, stab.s); stable.matrixWorldNeedsUpdate = true; }
+      stable.visible = vis > 0;
+      mural.state.fade = vis;
+      if (vis === 0 && started && !restarting) { $('scan').classList.add('on'); if (stab.has && since > 3) audio.pauseVoice(); }
+      if (stable.visible) mural.update(now, dt);
+      renderer.render(scene, camera);
+    });
+  } catch (e) {
+    console.error(e);
+    $('go').disabled = false; $('go').textContent = 'Try again';
+    $('err').style.display = 'block';
+    $('err').textContent = 'We couldn’t start the camera. Allow camera access for this site and try again. (' + (e && e.message || e) + ')';
+  }
+}
+</script>
+</body>
+</html>

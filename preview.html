@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Mural Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a firehouse sign-painter's showcase, warm and confident, not corporate.
+   IDEA: the mural hung on a brick wall in the restaurant, waking up.
+   PICTURE: the live 3D layered mural itself, framed on brick, filling the first screen.
+   COLOUR and TYPE: brick red wall, engine red accent, gold-leaf pinstripe; Alfa Slab One + Source Sans 3.
+   LAYOUT: modest title, stage full width, controls row, short notes below. */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe6,#140b09);--ink:light-dark(#1d1410,#f4ebe2);--muted:light-dark(#6b5a50,#bba99c);--red:#c8202b;--gold:#d9a441;--brick:#7c3326}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(28px,4.4vw,48px)/1.05 "Alfa Slab One",Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--muted);margin:0;max-width:70ch}
+.wall{position:relative;background-color:var(--brick);
+  background-image:
+   linear-gradient(rgba(0,0,0,.28) 2px,transparent 2px),
+   linear-gradient(90deg,rgba(0,0,0,.28) 2px,transparent 2px),
+   linear-gradient(90deg,rgba(0,0,0,.28) 2px,transparent 2px),
+   radial-gradient(circle at 50% 30%,rgba(255,190,140,.18),rgba(0,0,0,.35));
+  background-size:64px 28px,64px 56px,64px 56px,100% 100%;
+  background-position:0 0,0 0,32px 28px,0 0}
+.stage{position:relative;width:100%;aspect-ratio:16/9;max-height:78vh;min-height:300px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;text-shadow:0 1px 3px #000}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+button{font:600 16px "Source Sans 3",system-ui;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:flex;align-items:center;gap:10px;font-weight:600}
+input[type=range]{width:min(260px,60vw);accent-color:var(--red);height:44px}
+.val{color:var(--muted);font-weight:400;min-width:6ch}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 36px;margin-top:8px}
+.notes h2{font:400 20px/1.2 "Alfa Slab One",Georgia,serif;margin:0 0 6px;color:var(--red)}
+.notes p{margin:0;color:var(--ink)}
+.small{font-size:14px;color:var(--muted);margin-top:18px}
+@media (prefers-reduced-motion:reduce){.stage canvas{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>The Orangeville mural, waking up</h1>
+  <p class="sub">A preview of the image-tracked AR effect. The painting is cut into 25 layers, each with the scenery behind it painted back in, so they can peel off the wall and drift in depth, documentary-style. The ground slopes away to the lake, the clouds drift, the raptor bounces the ball, the falls run and the bucket sloshes. Move your pointer over the mural to look around it.</p>
+</div></header>
+
+<section class="wall">
+  <div class="stage" id="stage"><canvas id="c" aria-label="Animated layered mural"></canvas><div id="load">Loading layers…</div></div>
+</section>
+
+<section class="band"><div class="wrap">
+  <div class="controls">
+    <button id="replay">Replay the reveal</button>
+    <label for="depth">Depth <input id="depth" type="range" min="0" max="3" step="0.05" value="1"><span class="val" id="dv">1.0×</span></label>
+    <button class="ghost" id="auto" aria-pressed="true">Camera drift on</button>
+    <button class="ghost" id="narr" hidden>Play with sound</button>
+  </div>
+  <div class="notes" style="margin-top:28px">
+    <div><h2>On the phone</h2><p>The QR beside the mural opens the AR page. MindAR locks onto the painting itself, so the layers sit exactly on the real paint, start flat, then lift away. No app install.</p></div>
+    <div><h2>What's moving</h2><p>Each figure sits at its own depth, and the ground and sky are a sloped surface, so near things slide past far things like a real camera move. A virtual camera trucks in, then drifts slowly. Push depth to 3× to see the exploded layer stack.</p></div>
+    <div><h2>Filled behind</h2><p>Every cut-out has the scenery behind it rebuilt with an inpainting model, so nothing tears open as layers move. A production pass would still benefit from a flat, high-resolution scan of the mural.</p></div>
+  </div>
+  <p class="small">Prototype built from a photo of the Orangeville Firehouse Subs mural. <a href="landing.html">See the landing page and map intro</a> (the camera step only works on the hosted site).</p>
+</div></section>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { createMural } from './mural.js';
+{
+  const stage = document.getElementById('stage'), canvas = document.getElementById('c'), load = document.getElementById('load');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 16 / 9, 0.01, 20);
+
+  let mural;
+  try {
+    mural = await createMural({ base: './', onProgress: p => load.textContent = 'Loading layers… ' + Math.round(p * 100) + '%' });
+  } catch (e) { load.textContent = 'Could not load the mural layers.'; throw e; }
+  load.remove();
+  scene.add(mural.group);
+
+  // picture frame: thin black moulding with a gold inner lip
+  const A = mural.aspect, fw = 0.025;
+  const frame = new THREE.Group();
+  const bar = (w, h, x, y, color, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); m.renderOrder = 50; frame.add(m); };
+  for (const [c, t, z] of [[0x111111, fw, 0.001], [0xb88a35, 0.004, 0.0012]]) {
+    bar(1 + 2 * t, t, 0, A / 2 + t / 2, c, z); bar(1 + 2 * t, t, 0, -A / 2 - t / 2, c, z);
+    bar(t, A, -0.5 - t / 2, 0, c, z); bar(t, A, 0.5 + t / 2, 0, c, z);
+  }
+  scene.add(frame);
+
+  let target = { x: 0, y: 0 }, cur = { x: 0, y: 0 }, autoDrift = !reduce;
+  function fit() {
+    const r = stage.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height;
+    const fovH = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    const distW = (1.12 / 2) / Math.tan(fovH / 2);
+    const distH = ((A + 0.12) / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    camera.userData.dist = Math.max(distW, distH);
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(fit).observe(stage); fit();
+
+  stage.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect();
+    target.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    target.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  });
+  stage.addEventListener('pointerleave', () => { target.x = 0; target.y = 0; });
+
+  const depth = document.getElementById('depth'), dv = document.getElementById('dv');
+  depth.addEventListener('input', () => { mural.state.depth = +depth.value; dv.textContent = (+depth.value).toFixed(1) + '×'; });
+  document.getElementById('replay').addEventListener('click', () => mural.replay());
+  const autoBtn = document.getElementById('auto');
+  const setAuto = v => { autoDrift = v; autoBtn.setAttribute('aria-pressed', v); autoBtn.textContent = 'Camera drift ' + (v ? 'on' : 'off'); };
+  autoBtn.addEventListener('click', () => setAuto(!autoDrift)); setAuto(autoDrift);
+
+  // sound preview: music bed + voiceover, started from a click (browsers block autoplay)
+  const narrBtn = document.getElementById('narr'); let music = null, voice = null;
+  Promise.all(['./audio/music.mp3', './audio/voice.mp3'].map(u => fetch(u).then(r => r.ok ? r.blob() : null).catch(() => null))).then(([m, v]) => {
+    if (!v) return;
+    voice = new Audio(URL.createObjectURL(v)); if (m) { music = new Audio(URL.createObjectURL(m)); music.loop = true; }
+    narrBtn.hidden = false;
+    voice.addEventListener('ended', () => { if (music) music.volume = 0.8; });
+  });
+  narrBtn.addEventListener('click', () => {
+    if (!voice) return;
+    if (!voice.paused || (music && !music.paused)) { voice.pause(); music && music.pause(); narrBtn.textContent = 'Play with sound'; return; }
+    mural.replay(); voice.currentTime = 0;
+    if (music) { music.currentTime = 0; music.volume = 0.3; music.play().catch(() => {}); }
+    setTimeout(() => voice.play().catch(() => {}), 1200);
+    narrBtn.textContent = 'Stop sound';
+  });
+
+  let last = performance.now() / 1000;
+  renderer.setAnimationLoop(() => {
+    const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now;
+    cur.x += (target.x - cur.x) * 0.06; cur.y += (target.y - cur.y) * 0.06;
+    const d = camera.userData.dist;
+    camera.position.set(cur.x * 0.22, -cur.y * 0.1, d);
+    camera.lookAt(0, 0, 0);
+    mural.state.drift = autoDrift; mural.state.D = d;
+    mural.update(now, dt);
+    renderer.render(scene, camera);
+  });
+}
+</script>
+</body>
+</html>
