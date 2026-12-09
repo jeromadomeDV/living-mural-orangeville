@@ -33,8 +33,8 @@ const camChunk = `
 
 const groundShader = {
   vertex: camChunk + `
-    attribute float aDepth; varying vec2 vUv; varying float vHaze;
-    void main(){ vUv = uv; vHaze = clamp(-aDepth / 0.34, 0.0, 1.0) * uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(placeVertex(position, aDepth, 0.04), 1.0); }`,
+    attribute float aDepth; uniform float uBleed; varying vec2 vUv; varying float vHaze;
+    void main(){ vUv = uv; vHaze = clamp(-aDepth / 0.34, 0.0, 1.0) * uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(placeVertex(position, aDepth, uBleed), 1.0); }`,
   fragment: `
     uniform sampler2D map; uniform float opacity; varying vec2 vUv; varying float vHaze;
     void main(){ vec4 c = texture2D(map, clamp(vUv, 0.001, 0.999), vHaze * 0.6);
@@ -108,7 +108,22 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
     const map = await loadTexture(base + L.file);
     const w = L.w / W, h = L.h / W;
     let mesh;
-    if (L.ground) {
+    if (L.ramp) {
+      // a sloped ground card: its top edge sits back at ramp[0], its bottom edge forward at ramp[1]
+      const geo = new THREE.PlaneGeometry(w, h, 64, 48);
+      const cx = (L.x + L.w / 2) / W - 0.5, cy = aspect / 2 - (L.y + L.h / 2) / W;
+      geo.translate(cx, cy, 0);
+      const uv = geo.attributes.uv, depth = new Float32Array(uv.count);
+      for (let k = 0; k < uv.count; k++) { const t = 1 - uv.getY(k); depth[k] = L.ramp[0] + (L.ramp[1] - L.ramp[0]) * Math.pow(t, 0.8); }
+      geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { ...uniforms, map: { value: map }, opacity: { value: 1 }, uBleed: { value: 0 } },
+        vertexShader: groundShader.vertex, fragmentShader: groundShader.fragment, transparent: true, depthWrite: false
+      });
+      mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.userData = { ...L, ground: true };
+    } else if (L.ground) {
       // plate: a subdivided sheet with per-vertex depth, extended past the edges (clamped UVs) so it never shows a gap
       map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
       const P = L.pad || 0, gx = 128, gy = 96;
@@ -122,7 +137,7 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
       }
       geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
       const mat = new THREE.ShaderMaterial({
-        uniforms: { ...uniforms, map: { value: map }, opacity: { value: 1 } },
+        uniforms: { ...uniforms, map: { value: map }, opacity: { value: 1 }, uBleed: { value: 0.04 } },
         vertexShader: groundShader.vertex, fragmentShader: groundShader.fragment, transparent: true, depthWrite: false
       });
       mesh = new THREE.Mesh(geo, mat);
