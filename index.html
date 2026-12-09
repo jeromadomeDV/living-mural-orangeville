@@ -268,11 +268,16 @@ const stab = {
     const size = Math.max(1e-6, this.s.x);                    // mural width in world units
     const dPos = this.p.distanceTo(this.tp) / size;           // movement as a fraction of the mural width
     const dAng = this.q.angleTo(this.tq);                     // radians
-    const motion = Math.max(dPos * 18, dAng * 6);             // 0 = still; ~1 = real movement
-    // still phone: heavy smoothing kills jitter; real movement: follow quickly so it doesn't lag
-    const rate = 4 + 40 * Math.min(1, motion * motion);       // per-second response
-    const a = 1 - Math.exp(-rate * dt);
-    this.p.lerp(this.tp, a); this.q.slerp(this.tq, a); this.s.lerp(this.ts, a);
+    const move = Math.min(1, (dPos * 18) ** 2);               // 0 = still; 1 = the phone is really moving
+    // position: heavy smoothing when still, follow quickly when moving
+    const pr = 4 + 40 * move;
+    // tilt: a flat picture has two near-identical pose solutions, and the tracker can flip between them frame to frame.
+    // A flip changes the angle but not the position, so tilt only follows quickly when the position moves too,
+    // and a big angle jump with the phone still is treated as a flip and almost ignored.
+    const flip = dAng > 0.08 && dPos * 18 < 0.35;
+    const rr = flip ? 0.6 : 2.5 + 30 * move;
+    const ap = 1 - Math.exp(-pr * dt), ar = 1 - Math.exp(-rr * dt);
+    this.p.lerp(this.tp, ap); this.q.slerp(this.tq, ar); this.s.lerp(this.ts, ap);
   }
 };
 
