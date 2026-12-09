@@ -96,6 +96,7 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
     hole.moveTo(-0.5, -aspect / 2); hole.lineTo(-0.5, aspect / 2); hole.lineTo(0.5, aspect / 2); hole.lineTo(0.5, -aspect / 2); hole.lineTo(-0.5, -aspect / 2);
     shape.holes.push(hole);
     const occ = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ colorWrite: false }));
+    occ.position.z = 0.004;   // sit just in front of the wall plane so the plate's bottom edge (z = 0) never z-fights with it
     occ.renderOrder = -1;
     group.add(occ);
   }
