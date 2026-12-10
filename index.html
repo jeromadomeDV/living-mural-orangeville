@@ -77,6 +77,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #rotate .phone{transform-origin:42px 42px;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 #err{position:fixed;left:16px;right:16px;bottom:24px;z-index:30;background:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:14px;display:none}
+#spotCap{position:fixed;z-index:6;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(45,42,38,.82);padding:10px 16px;border-radius:999px;font-weight:500;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+#spotCap.on{opacity:1}
+#spotCap b{color:var(--gold);font-weight:700}
+#reticle{position:fixed;z-index:6;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .2s}
+#reticle.on{opacity:1}
+#reticle circle{fill:none;stroke-width:3}
+#reticle .bg{stroke:rgba(251,243,228,.55)}
+#reticle .fg{stroke:var(--gold);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+#reticle .dot{fill:#fbf3e4;stroke:none}
 @media (prefers-reduced-motion:reduce){#scan .line,#rotate .phone{animation:none}}
 </style>
 </head>
@@ -108,6 +117,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <button class="btn-gold" id="rotOk">Got it</button>
   </div>
 </div>
+<div id="spotCap" aria-live="polite"></div>
+<svg id="reticle" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="18"/><circle class="fg" id="retFg" cx="23" cy="23" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"/><circle class="dot" cx="23" cy="23" r="2.5"/></svg>
 <div id="err" role="alert"></div>
 
 <script type="importmap">
@@ -198,6 +209,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 import { createMural } from './mural.js';
+import { createSpots } from './spots.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -224,13 +236,13 @@ const audio = {
   },
   duck(on) { if (this.musicGain) this.musicGain.gain.setTargetAtTime(on ? 0.28 : 0.85, this.ctx.currentTime, on ? 0.25 : 1.2); },
   playVoice(fromStart, delay = 0) {
-    if (!this.voice || this.voicePlaying || (this.voiceDone && !fromStart)) return;
+    if (!this.voice || this.voicePlaying || this.spotId || (this.voiceDone && !fromStart)) return;
     if (fromStart) { this.voiceOffset = 0; this.voiceDone = false; }
     const s = this.ctx.createBufferSource(); s.buffer = this.voice; s.connect(this.voiceGain);
     const when = this.ctx.currentTime + delay;
     s.start(when, this.voiceOffset); this.voiceSrc = s; this.voiceStartedAt = when - this.voiceOffset; this.voicePlaying = true;
     this.duck(true);
-    s.onended = () => { if (this.voiceSrc !== s) return; this.voicePlaying = false; this.voiceDone = true; this.duck(false); };
+    s.onended = () => { if (this.voiceSrc !== s) return; this.voicePlaying = false; this.voiceDone = true; this.duck(false); this.onVoiceDone && this.onVoiceDone(); };
   },
   pauseVoice() {
     if (!this.voicePlaying) return;
@@ -238,10 +250,28 @@ const audio = {
     const s = this.voiceSrc; this.voiceSrc = null; this.voicePlaying = false; try { s.stop(); } catch {}
     this.duck(false);
   },
-  restartVoice() { this.pauseVoice(); this.playVoice(true, 1.2); },
+  restartVoice() { this.stopSpot(); this.pauseVoice(); this.playVoice(true, 1.2); },
+  // story spots: one at a time; the main voiceover pauses (and resumes where it left off once the spot ends); music stays ducked
+  spotId: null, spotSrc: null, spotBufs: {},
+  async playSpot(id, url) {
+    if (!this.ctx) return;
+    this.stopSpot(); this.pauseVoice();
+    this.spotId = id;
+    const buf = this.spotBufs[url] || (this.spotBufs[url] = await this.load(url));
+    if (!buf || this.spotId !== id) { if (this.spotId === id) this.spotId = null; return; }
+    const s = this.ctx.createBufferSource(); s.buffer = buf; s.connect(this.voiceGain); s.start(this.ctx.currentTime + 0.15);
+    this.spotSrc = s; this.duck(true);
+    s.onended = () => { if (this.spotSrc !== s) return; this.spotSrc = null; this.spotId = null; this.duck(false); };
+  },
+  stopSpot() {
+    if (!this.spotId) return;
+    const s = this.spotSrc; this.spotSrc = null; this.spotId = null; try { s && s.stop(); } catch {}
+    this.duck(false);
+  },
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.1); }
 };
 $('mute').style.display = 'none';
+if (DEBUG) window.__audio = audio;
 $('mute').onclick = () => { audio.setMuted(!audio.muted); $('mute').textContent = audio.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', audio.muted); };
 
 // ---------- camera: ask for HD so the mural is detected from further back ----------
@@ -310,6 +340,11 @@ async function start() {
     const mural = await createMural({ base: './' });
     mural.state.D = 1.6;
     stable.add(mural.group);
+    const spots = createSpots({ parent: stable, aspect: mural.aspect, camera, renderer, audio, ui: {
+      caption(html) { const c = $('spotCap'); if (html) { if (c.innerHTML !== html) c.innerHTML = html; c.classList.add('on'); } else c.classList.remove('on'); },
+      reticle(p) { const r = $('reticle'); if (p === null || p < 0) { r.classList.remove('on'); return; } r.classList.add('on'); $('retFg').setAttribute('stroke-dashoffset', (113.1 * (1 - Math.min(1, p))).toFixed(1)); }
+    } });
+    audio.onVoiceDone = () => spots.introduce(6);
 
     let found = false, firstFind = true;
     const onFound = () => {
@@ -361,7 +396,8 @@ async function start() {
       if (stab.has) { stable.matrix.compose(stab.p, stab.q, stab.s); stable.matrixWorldNeedsUpdate = true; }
       stable.visible = vis > 0;
       mural.state.fade = vis;
-      if (vis === 0 && started && !restarting) { $('scan').classList.add('on'); if (stab.has && since > 3) audio.pauseVoice(); }
+      if (vis === 0 && started && !restarting) { $('scan').classList.add('on'); if (stab.has && since > 3) { audio.pauseVoice(); audio.stopSpot(); } }
+      spots.update(now, dt, { shown: vis > 0.5 && voStarted, narrating: audio.voicePlaying });
       if (stable.visible) mural.update(now, dt);
       renderer.render(scene, camera);
     });
