@@ -47,7 +47,8 @@
    "y": 145,
    "w": 2203,
    "h": 835,
-   "z": -0.1
+   "z": -0.1,
+   "edge": "layers/lake_hill_edge.webp"
   },
   {
    "name": "bridge_trees",
@@ -66,7 +67,8 @@
    "w": 2014,
    "h": 707,
    "z": -0.045,
-   "flow": "layers/falls_rocks_flow.webp"
+   "flow": "layers/falls_rocks_flow.webp",
+   "edge": "layers/falls_rocks_edge.webp"
   },
   {
    "name": "ground",
@@ -87,7 +89,8 @@
    "y": 489,
    "w": 139,
    "h": 340,
-   "z": -0.035
+   "z": -0.035,
+   "edge": "layers/boy_edge.webp"
   },
   {
    "name": "truck",
@@ -96,7 +99,8 @@
    "y": 453,
    "w": 1071,
    "h": 715,
-   "z": 0.03
+   "z": 0.03,
+   "edge": "layers/truck_edge.webp"
   },
   {
    "name": "fireman",
@@ -105,7 +109,8 @@
    "y": 234,
    "w": 215,
    "h": 616,
-   "z": 0.05
+   "z": 0.05,
+   "edge": "layers/fireman_edge.webp"
   },
   {
    "name": "bucket",
@@ -114,7 +119,8 @@
    "y": 72,
    "w": 197,
    "h": 211,
-   "z": 0.055
+   "z": 0.055,
+   "edge": "layers/bucket_edge.webp"
   },
   {
    "name": "girl_right",
@@ -123,7 +129,8 @@
    "y": 508,
    "w": 174,
    "h": 454,
-   "z": 0.06
+   "z": 0.06,
+   "edge": "layers/girl_right_edge.webp"
   },
   {
    "name": "raptor",
@@ -132,7 +139,8 @@
    "y": 170,
    "w": 750,
    "h": 542,
-   "z": 0.0
+   "z": 0.0,
+   "edge": "layers/raptor_edge.webp"
   },
   {
    "name": "ball",
@@ -141,7 +149,8 @@
    "y": 64,
    "w": 106,
    "h": 102,
-   "z": 0.035
+   "z": 0.035,
+   "edge": "layers/ball_edge.webp"
   },
   {
    "name": "viking",
@@ -150,7 +159,8 @@
    "y": 584,
    "w": 485,
    "h": 497,
-   "z": 0.045
+   "z": 0.045,
+   "edge": "layers/viking_edge.webp"
   },
   {
    "name": "girl_stick",
@@ -159,7 +169,8 @@
    "y": 573,
    "w": 410,
    "h": 596,
-   "z": 0.07
+   "z": 0.07,
+   "edge": "layers/girl_stick_edge.webp"
   }
  ]
 }

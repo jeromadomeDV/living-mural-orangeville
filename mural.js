@@ -63,6 +63,12 @@ const fallsFrag = `
   }`;
 
 const cardVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+// traced outline of a layer (story spots): a bright line plus a soft glow, from a stroke texture in the layer's own crop
+const edgeFrag = `
+  uniform sampler2D map; uniform float amt; varying vec2 vUv;
+  void main(){ float e = texture2D(map, vUv).r; float a = min(1.0, e * 1.4) * amt; if (a < 0.004) discard;
+    vec3 col = mix(vec3(0.98, 0.70, 0.18), vec3(1.0, 0.97, 0.88), smoothstep(0.55, 1.0, e));
+    gl_FragColor = vec4(col * a, a); }`;
 const cardFrag = `
   uniform sampler2D map; uniform float opacity, haze, blur; varying vec2 vUv;
   void main(){ vec4 c = texture2D(map, vUv); vec3 b = texture2D(map, vUv, blur).rgb;
@@ -167,7 +173,17 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
       }
       const cx = (L.x + L.w / 2) / W - 0.5;
       const cy = aspect / 2 - (L.y + (pb ? L.h : L.h / 2)) / W;
-      mesh.userData = { ...L, cx, cy, hw: h, phase: i * 1.7, shadow: mesh.userData.shadow };
+      let et = null;
+      if (L.edge) {
+        et = await loadTexture(base + L.edge).catch(() => null);   // traces are optional
+      }
+      if (et) {
+        const em = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { map: { value: et }, amt: { value: 0 } },
+          vertexShader: cardVert, fragmentShader: edgeFrag, transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+        em.renderOrder = 400 + i; em.visible = false; group.add(em); mesh.userData.edge = em;
+      }
+      mesh.userData = { ...L, cx, cy, hw: h, phase: i * 1.7, shadow: mesh.userData.shadow, edge: mesh.userData.edge };
     }
     mesh.renderOrder = i;
     layers[i] = mesh;
@@ -183,7 +199,7 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
   drops.renderOrder = 200; drops.frustumCulled = false; group.add(drops);
   for (let i = 0; i < N; i++) { life[i] = -Math.random() * 3; pos[i * 3 + 1] = -99; }
 
-  const state = { t0: performance.now() / 1000, depth: 1.8, drift: true, D: 1.4, fade: 1, cam: { x: 0, y: 0, push: 0 } };
+  const state = { t0: performance.now() / 1000, depth: 1.8, drift: true, D: 1.4, fade: 1, cam: { x: 0, y: 0, push: 0 }, edges: {} };
   const replay = () => { state.t0 = performance.now() / 1000; };
 
   function update(now = performance.now() / 1000, dt = 1 / 60) {
@@ -230,6 +246,11 @@ export async function createMural({ base = './', clipToFrame = true, onProgress 
       U.opacity.value = fadeIn;
       if (U.time) U.time.value = t;
       if (U.haze) { const far = Math.max(0, -u.z) / 0.2 * Math.min(1, k); U.haze.value = Math.min(0.15, far * 0.1); U.blur.value = Math.min(1.0, far * 0.5); }
+      if (u.edge) {
+        const em = u.edge, amt = (state.edges[u.name] || 0) * fadeIn;
+        em.visible = amt > 0.004; em.position.copy(m.position); em.rotation.z = m.rotation.z; em.scale.copy(m.scale);
+        em.material.uniforms.amt.value = amt;
+      }
       if (u.shadow) {
         const sh = u.shadow; sh.position.copy(m.position); sh.position.x += 0.01 * z / 0.1; sh.position.y -= 0.012 * z / 0.1; sh.position.z = z - 0.015 * Math.min(1, k);
         sh.rotation.z = m.rotation.z; sh.scale.copy(m.scale); sh.material.uniforms.opacity.value = 0.32 * Math.min(1, k) * fadeIn;

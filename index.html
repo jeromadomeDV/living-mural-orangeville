@@ -340,7 +340,8 @@ async function start() {
     const mural = await createMural({ base: './' });
     mural.state.D = 1.6;
     stable.add(mural.group);
-    const spots = createSpots({ parent: stable, aspect: mural.aspect, camera, renderer, audio, ui: {
+    if (DEBUG) window.__mural = mural;
+    const spots = await createSpots({ parent: stable, mural, camera, renderer, audio, ui: {
       caption(html) { const c = $('spotCap'); if (html) { if (c.innerHTML !== html) c.innerHTML = html; c.classList.add('on'); } else c.classList.remove('on'); },
       reticle(p) { const r = $('reticle'); if (p === null || p < 0) { r.classList.remove('on'); return; } r.classList.add('on'); $('retFg').setAttribute('stroke-dashoffset', (113.1 * (1 - Math.min(1, p))).toFixed(1)); }
     } });
