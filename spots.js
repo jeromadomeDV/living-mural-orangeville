@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 
 // ---- edit here: the three areas and their clips (each has its own slot, so separate clips can drop in later) ----
+// A spot can cover several rectangles; they highlight and play together.
 export const SPOTS = [
-  { id: 'lacrosse', label: 'The lacrosse game', rect: [0, 560, 935, 1195], audio: 'audio/voice.mp3' },
-  { id: 'raptor',   label: 'The raptor',        rect: [1170, 50, 1935, 715], audio: 'audio/voice.mp3' },
-  { id: 'truck',    label: 'The fire truck',    rect: [1330, 300, 2400, 1180], audio: 'audio/voice.mp3' },
+  { id: 'falls',  label: 'The falls and the lake shore', rects: [[230, 380, 1180, 650], [1180, 360, 1660, 870]], audio: 'audio/spot_falls.mp3' },
+  { id: 'game',   label: 'The game',                     rects: [[0, 560, 935, 1195], [1170, 50, 1935, 715]], audio: 'audio/voice.mp3' },
+  { id: 'engine', label: 'The O.F.D. engine',            rects: [[1330, 60, 2400, 1180]], audio: 'audio/voice.mp3' },
 ];
 // ---- edit here: which triggers are on ----
 export const INTERACT = {
@@ -40,7 +41,8 @@ const glowFrag = `
   }`;
 
 export function createSpots({ parent, aspect, camera, renderer, audio, ui }) {
-  const items = SPOTS.map(s => {
+  const items = SPOTS.flatMap(s => s.rects.map(rect => ({ ...s, rect })));
+  const parts = items.map(s => {
     const [x0, y0, x1, y1] = s.rect;
     const w = (x1 - x0) / ART_W, h = (y1 - y0) / ART_W;
     const cx = (x0 + x1) / 2 / ART_W - 0.5, cy = aspect / 2 - (y0 + y1) / 2 / ART_W;
@@ -54,6 +56,7 @@ export function createSpots({ parent, aspect, camera, renderer, audio, ui }) {
     parent.add(mesh);
     return { ...s, mesh, w, h, area: w * h, on: 0, prog: 0, corners: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] };
   });
+  items.length = 0; items.push(...parts);
 
   let aimed = null, held = 0, cooldownId = null, showAll = 0, visible = false;
   const v = new THREE.Vector3();
@@ -101,7 +104,8 @@ export function createSpots({ parent, aspect, camera, renderer, audio, ui }) {
     if (!shown) { aimed = null; held = 0; for (const it of items) { it.on = 0; it.mesh.visible = false; } ui.caption(null); ui.reticle(null); return; }
     parent.updateMatrixWorld();
     const target = INTERACT.aim ? pick(0, 0) : null;
-    if (target !== aimed) { aimed = target; held = 0; if (target && target.id !== cooldownId) cooldownId = null; }
+    if ((target && target.id) !== (aimed && aimed.id)) { held = 0; if (target && target.id !== cooldownId) cooldownId = null; }
+    aimed = target;
     if (!target) cooldownId = null;
     const canDwell = INTERACT.aim && INTERACT.dwell > 0 && aimed && !audio.spotId && aimed.id !== cooldownId && (INTERACT.aimWhileNarrating || !narrating);
     held = canDwell ? held + dt : 0;
@@ -109,11 +113,12 @@ export function createSpots({ parent, aspect, camera, renderer, audio, ui }) {
     showAll = Math.max(0, showAll - dt);
     for (const it of items) {
       const playing = audio.spotId === it.id;
-      const want = playing ? 1 : it === aimed ? (audio.spotId ? 0.45 : 0.9) : showAll > 0 ? 0.55 * Math.min(1, showAll) : 0;
+      const isAimed = aimed && it.id === aimed.id;
+      const want = playing ? 1 : isAimed ? (audio.spotId ? 0.45 : 0.9) : showAll > 0 ? 0.55 * Math.min(1, showAll) : 0;
       it.on += (want - it.on) * Math.min(1, dt * 8);
       const U = it.mesh.material.uniforms;
       U.uOn.value = it.on; U.uTime.value = now; U.uPlay.value = playing ? 1 : 0;
-      U.uProg.value = playing ? 1 : it === aimed && canDwell ? held / INTERACT.dwell : 0;
+      U.uProg.value = playing ? 1 : isAimed && canDwell ? held / INTERACT.dwell : 0;
       it.mesh.visible = it.on > 0.01;
     }
     const playingIt = items.find(it => it.id === audio.spotId);
