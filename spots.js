@@ -7,7 +7,7 @@ import * as THREE from 'three';
 // A spot can cover several rectangles; they highlight and play together.
 export const SPOTS = [
   { id: 'falls',  label: 'The falls and the lake shore', rects: [[230, 380, 1180, 650], [1180, 360, 1660, 870]], audio: 'audio/spot_falls.mp3' },
-  { id: 'game',   label: 'The game',                     rects: [[0, 560, 935, 1195], [1170, 50, 1935, 715]], audio: 'audio/voice.mp3' },
+  { id: 'game',   label: 'The game',                     rects: [[0, 560, 935, 1195], [1170, 50, 1935, 715]], audio: 'audio/spot_game.mp3' },
   { id: 'engine', label: 'The O.F.D. engine',            rects: [[1330, 60, 2400, 1180]], audio: 'audio/voice.mp3' },
 ];
 // ---- edit here: which triggers are on ----
